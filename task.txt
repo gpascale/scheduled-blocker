@@ -1,0 +1,55 @@
+One-page spec: Scheduled DNS Blocking via Technitium API
+
+Objective
+
+Implement a small program (dns-block-scheduler) that enforces DNS-level domain blocking on a configurable schedule for a configurable set of client IPs by calling the Technitium DNS Server HTTP API. Config is file-based (not live-editable). No UniFi integration.
+
+Configuration (two files)
+	1.	config.yaml (secrets + endpoints; permissions 0600)
+
+	•	technitium_base_url (e.g. http://127.0.0.1:5380)
+	•	technitium_api_token (string)
+	•	request_timeout_ms (default 5000)
+	•	poll_interval_seconds (default 30)
+	•	log_path (optional; otherwise stdout)
+
+	2.	policy.yaml (blocking policy; permissions 0644)
+
+	•	schedule:
+	•	days: array of mon..sun
+	•	start: "HH:MM" (24h)
+	•	end: "HH:MM" (24h; end is exclusive; support overnight if end < start)
+	•	client_ips: array of IPv4 strings (devices that should be blocked during active window)
+	•	domains: array of domain strings (apex domains; one per entry)
+
+Behavior
+	•	The program computes whether the policy window is ACTIVE.
+	•	When ACTIVE: Technitium blocking is enabled and applies to the configured domains for the configured client IPs.
+	•	When INACTIVE: blocking is not applied (for those client IPs).
+	•	Enforce changes only when state transitions or when drift is detected (idempotent).
+
+Enforcement strategy (Technitium-side)
+
+The implementation shall manage blocking by calling Technitium API to update:
+	1.	Blocking Bypass List so that only client_ips are affected during ACTIVE, and all clients are effectively bypassed during INACTIVE.
+	2.	Blocking must not disrupt existing split-horizon zones.
+
+To avoid “discovering all clients”, policy.json must also include:
+	•	universe_client_ips: array of all client IPs you want to manage (can be same as all reserved IPs on LAN).
+	•	ACTIVE: set bypass list to universe_client_ips - client_ips
+	•	INACTIVE: set bypass list to universe_client_ips (nobody blocked)
+
+Domain list handling
+	•	Domains are stored in policy.json. The program writes them to a file domains_block.txt - path will be configured in config.yaml
+	•	Program triggers Technitium “reload block lists” via API if available; otherwise it relies on Technitium’s existing reload cadence (document which).
+
+Implementation
+	•	Language: Python (either OK). Single binary/script plus systemd unit.
+	•	Main loop: every poll_interval_seconds, load configs, compute desired state, call Technitium if changes needed.
+	•	Logging: each change logs timestamp, ACTIVE/INACTIVE, bypass IP count, domain count, API success/failure (never log token).
+
+Deployment
+	•	None for now
+
+Acceptance tests
+	None

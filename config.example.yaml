@@ -1,0 +1,7 @@
+technitium_base_url: "http://127.0.0.1:5380"
+technitium_api_token: "REPLACE_WITH_TOKEN"
+request_timeout_ms: 5000
+poll_interval_seconds: 30
+# Optional; if omitted logs go to stdout
+log_path: "/var/log/dns-block-scheduler/scheduler.log"
+domains_block_file_path: "/var/lib/dns-block-scheduler/domains_block.txt"

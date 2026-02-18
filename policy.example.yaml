@@ -1,0 +1,17 @@
+schedule:
+  days: [mon, tue, wed, thu, fri]
+  start: "21:00"
+  end: "06:30"
+
+client_ips:
+  - "192.168.1.20"
+  - "192.168.1.21"
+  - "192.168.20.64/30"
+
+universe_client_ips:
+  - "192.168.1.0/24"
+  - "192.168.20.0/24"
+
+domains:
+  - "example.com"
+  - "example.org"
