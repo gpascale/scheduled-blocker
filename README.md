@@ -57,7 +57,7 @@ domains:
 `client_ips` and `universe_client_ips` accept IPv4 addresses and IPv4 CIDR ranges.
 For CIDR ranges narrower than `/31`, the scheduler expands host addresses only (network and broadcast are excluded).
 
-## Install
+## Local Dev Install
 
 ```bash
 python3 -m venv .venv
@@ -81,7 +81,7 @@ python3 dns_block_scheduler.py --config /etc/dns-block-scheduler/config.yaml --p
 
 ## Technitium CLI
 
-Use `technitium_cli.py` for direct introspection/manual API actions without running the scheduler loop.
+Use `cli.py` for direct introspection/manual API actions without running the scheduler loop.
 
 Global options:
 
@@ -107,24 +107,70 @@ Commands:
 Examples:
 
 ```bash
-python3 technitium_cli.py --config /etc/dns-block-scheduler/config.yaml health
-python3 technitium_cli.py --config /etc/dns-block-scheduler/config.yaml get-state
-python3 technitium_cli.py --config /etc/dns-block-scheduler/config.yaml set-bypass --ip 192.168.1.20 --ip 192.168.20.0/24
-python3 technitium_cli.py --config /etc/dns-block-scheduler/config.yaml reload-blocklists
+python3 cli.py --config /etc/dns-block-scheduler/config.yaml health
+python3 cli.py --config /etc/dns-block-scheduler/config.yaml get-state
+python3 cli.py --config /etc/dns-block-scheduler/config.yaml set-bypass --ip 192.168.1.20 --ip 192.168.20.0/24
+python3 cli.py --config /etc/dns-block-scheduler/config.yaml reload-blocklists
 ```
 
-## systemd
+## Production Deploy (Docker, Technitium Host)
 
-Copy files and enable service:
+Canonical runtime layout:
+
+- App code: `/opt/dns-block-scheduler`
+- Config: `/etc/dns-block-scheduler/config.yaml`, `/etc/dns-block-scheduler/policy.yaml`
+- Domain output: `/var/lib/dns-block-scheduler/domains_block.txt`
+- Logs: `/var/log/dns-block-scheduler/scheduler.log`
+
+Prerequisites:
+
+- Docker engine running on host
+- Docker Compose available (`docker compose` plugin or `docker-compose`)
+
+First-time install (idempotent):
 
 ```bash
-sudo install -m 0755 dns_block_scheduler.py /opt/dns-block-scheduler/dns_block_scheduler.py
-sudo install -m 0644 dns-block-scheduler.service /etc/systemd/system/dns-block-scheduler.service
-sudo systemctl daemon-reload
-sudo systemctl enable --now dns-block-scheduler
+sudo bash scripts/install.sh
 ```
 
-Adjust `User`, `Group`, and paths in `dns-block-scheduler.service` for your environment.
+In-place update:
+
+```bash
+sudo bash scripts/update.sh
+```
+
+Post-deploy verification:
+
+```bash
+sudo bash scripts/verify.sh
+```
+
+Makefile helpers:
+
+```bash
+make deploy-install
+make deploy-update
+make deploy-verify
+make deploy-logs
+```
+
+Container operations:
+
+```bash
+sudo docker compose -f /opt/dns-block-scheduler/deploy/docker-compose.yaml ps
+sudo docker compose -f /opt/dns-block-scheduler/deploy/docker-compose.yaml logs -f dns-block-scheduler
+sudo docker compose -f /opt/dns-block-scheduler/deploy/docker-compose.yaml restart dns-block-scheduler
+```
+
+## Technitium Wiring Requirements
+
+1. Add `/var/lib/dns-block-scheduler/domains_block.txt` as a local block list source in Technitium.
+2. Keep Technitium blocking enabled.
+3. Validate scheduler-controlled bypass state:
+   - `sudo docker compose -f /opt/dns-block-scheduler/deploy/docker-compose.yaml exec -T dns-block-scheduler python cli.py --config /etc/dns-block-scheduler/config.yaml get-state`
+4. Validate DNS enforcement from a client against Technitium DNS directly:
+   - `nslookup reddit.com <technitium_dns_ip>`
+   - `nslookup www.reddit.com <technitium_dns_ip>`
 
 ## Logging
 

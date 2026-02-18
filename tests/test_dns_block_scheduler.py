@@ -14,7 +14,7 @@ from dns_block_scheduler import (
     load_policy,
     reconcile,
 )
-from technitium_client import ApiError
+from client import ApiError
 
 
 class FakeClient:

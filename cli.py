@@ -8,7 +8,7 @@ import ipaddress
 import json
 from typing import Any
 
-from technitium_client import (
+from client import (
     ApiError,
     TechnitiumClient,
     TechnitiumConnection,

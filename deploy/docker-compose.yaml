@@ -1,0 +1,19 @@
+services:
+  dns-block-scheduler:
+    container_name: dns-block-scheduler
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - /etc/dns-block-scheduler:/etc/dns-block-scheduler
+      - /var/lib/dns-block-scheduler:/var/lib/dns-block-scheduler
+      - /var/log/dns-block-scheduler:/var/log/dns-block-scheduler
+    command:
+      - python
+      - dns_block_scheduler.py
+      - --config
+      - /etc/dns-block-scheduler/config.yaml
+      - --policy
+      - /etc/dns-block-scheduler/policy.yaml

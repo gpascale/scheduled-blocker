@@ -20,6 +20,7 @@ except ModuleNotFoundError:  # pragma: no cover - exercised in dependency-light 
     yaml = None  # type: ignore
 
 DEFAULT_REQUEST_TIMEOUT_MS = 5000
+MAX_BYPASS_ENTRIES = 255
 
 
 class ApiError(Exception):
@@ -147,6 +148,20 @@ def _normalize_ipv4_entries(values: list[str], allow_cidr: bool) -> tuple[str, .
     return tuple(sorted(normalized, key=lambda ip: int(ipaddress.IPv4Address(ip))))
 
 
+def _compact_ipv4_entries(values: tuple[str, ...]) -> list[str]:
+    addresses = [ipaddress.IPv4Address(value) for value in values]
+    collapsed = ipaddress.collapse_addresses(addresses)
+
+    entries: list[str] = []
+    for network in collapsed:
+        if network.prefixlen == 32:
+            entries.append(str(network.network_address))
+        else:
+            entries.append(str(network))
+
+    return entries
+
+
 def _normalize_bypass_value(value: Any) -> tuple[str, ...]:
     if value is None:
         return ()
@@ -161,7 +176,7 @@ def _normalize_bypass_value(value: Any) -> tuple[str, ...]:
     else:
         raise ApiError("unexpected blockingBypassList format from API")
 
-    return _normalize_ipv4_entries(tokens, allow_cidr=False)
+    return _normalize_ipv4_entries(tokens, allow_cidr=True)
 
 
 class TechnitiumClient:
@@ -232,10 +247,17 @@ class TechnitiumClient:
         return bypass, enable_blocking
 
     def set_blocking_bypass_list(self, bypass_ips: tuple[str, ...]) -> None:
+        compact_entries = _compact_ipv4_entries(bypass_ips)
+        if len(compact_entries) > MAX_BYPASS_ENTRIES:
+            raise ApiError(
+                "blockingBypassList exceeds Technitium limit after compaction "
+                f"({len(compact_entries)} > {MAX_BYPASS_ENTRIES})"
+            )
+
         self._request(
             "/api/settings/set",
             method="POST",
-            json_body={"enableBlocking": True, "blockingBypassList": list(bypass_ips)},
+            json_body={"enableBlocking": True, "blockingBypassList": compact_entries},
         )
 
     def reload_block_lists_if_supported(self) -> None:

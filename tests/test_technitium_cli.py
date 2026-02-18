@@ -1,7 +1,7 @@
 import json
 
-import technitium_cli
-from technitium_client import ApiError
+import cli
+from client import ApiError
 
 
 def _write_config(path, payload):
@@ -26,9 +26,9 @@ def test_health_success(tmp_path, monkeypatch, capsys):
         def get_settings(self):
             return {"ok": True}
 
-    monkeypatch.setattr(technitium_cli, "TechnitiumClient", Client)
+    monkeypatch.setattr(cli, "TechnitiumClient", Client)
 
-    rc = technitium_cli.main(["--config", str(config_path), "health"])
+    rc = cli.main(["--config", str(config_path), "health"])
 
     assert rc == 0
     output = json.loads(capsys.readouterr().out)
@@ -56,9 +56,9 @@ def test_health_failure_outputs_error_and_base_url(tmp_path, monkeypatch, capsys
         def get_settings(self):
             raise ApiError("bad auth")
 
-    monkeypatch.setattr(technitium_cli, "TechnitiumClient", Client)
+    monkeypatch.setattr(cli, "TechnitiumClient", Client)
 
-    rc = technitium_cli.main(["--config", str(config_path), "health"])
+    rc = cli.main(["--config", str(config_path), "health"])
 
     assert rc == 1
     output = json.loads(capsys.readouterr().out)
@@ -84,9 +84,9 @@ def test_get_state_json_output(tmp_path, monkeypatch, capsys):
         def get_blocking_state(self):
             return ("192.168.1.2", "192.168.1.20"), True
 
-    monkeypatch.setattr(technitium_cli, "TechnitiumClient", Client)
+    monkeypatch.setattr(cli, "TechnitiumClient", Client)
 
-    rc = technitium_cli.main(["--config", str(config_path), "get-state"])
+    rc = cli.main(["--config", str(config_path), "get-state"])
 
     assert rc == 0
     output = json.loads(capsys.readouterr().out)
@@ -116,9 +116,9 @@ def test_set_bypass_expands_cidr_and_sorts(tmp_path, monkeypatch, capsys):
         def set_blocking_bypass_list(self, bypass_ips):
             calls["bypass_ips"] = tuple(bypass_ips)
 
-    monkeypatch.setattr(technitium_cli, "TechnitiumClient", Client)
+    monkeypatch.setattr(cli, "TechnitiumClient", Client)
 
-    rc = technitium_cli.main(
+    rc = cli.main(
         [
             "--config",
             str(config_path),
@@ -159,9 +159,9 @@ def test_reload_blocklists_success(tmp_path, monkeypatch, capsys):
         def reload_block_lists_if_supported(self):
             return None
 
-    monkeypatch.setattr(technitium_cli, "TechnitiumClient", Client)
+    monkeypatch.setattr(cli, "TechnitiumClient", Client)
 
-    rc = technitium_cli.main(["--config", str(config_path), "reload-blocklists"])
+    rc = cli.main(["--config", str(config_path), "reload-blocklists"])
 
     assert rc == 0
     output = json.loads(capsys.readouterr().out)
@@ -185,9 +185,9 @@ def test_reload_blocklists_failure(tmp_path, monkeypatch, capsys):
         def reload_block_lists_if_supported(self):
             raise ApiError("reload failed")
 
-    monkeypatch.setattr(technitium_cli, "TechnitiumClient", Client)
+    monkeypatch.setattr(cli, "TechnitiumClient", Client)
 
-    rc = technitium_cli.main(["--config", str(config_path), "reload-blocklists"])
+    rc = cli.main(["--config", str(config_path), "reload-blocklists"])
 
     assert rc == 1
     output = json.loads(capsys.readouterr().out)
@@ -217,9 +217,9 @@ def test_config_and_flag_override_precedence(tmp_path, monkeypatch, capsys):
         def get_blocking_state(self):
             return (), False
 
-    monkeypatch.setattr(technitium_cli, "TechnitiumClient", Client)
+    monkeypatch.setattr(cli, "TechnitiumClient", Client)
 
-    rc = technitium_cli.main(
+    rc = cli.main(
         [
             "--config",
             str(config_path),
@@ -256,9 +256,9 @@ def test_missing_required_fields_returns_exit_1(tmp_path, monkeypatch, capsys):
         def __init__(self, base_url, token, timeout_ms):
             raise AssertionError("client should not be constructed when config is invalid")
 
-    monkeypatch.setattr(technitium_cli, "TechnitiumClient", Client)
+    monkeypatch.setattr(cli, "TechnitiumClient", Client)
 
-    rc = technitium_cli.main(["--config", str(config_path), "get-state"])
+    rc = cli.main(["--config", str(config_path), "get-state"])
 
     assert rc == 1
     output = json.loads(capsys.readouterr().out)

@@ -21,7 +21,7 @@ try:
 except ModuleNotFoundError:  # pragma: no cover - exercised in dependency-light envs
     yaml = None  # type: ignore
 
-from technitium_client import ApiError, TechnitiumClient
+from client import ApiError, TechnitiumClient
 
 DEFAULT_REQUEST_TIMEOUT_MS = 5000
 DEFAULT_POLL_INTERVAL_SECONDS = 30
@@ -329,9 +329,7 @@ def is_schedule_active(window: ScheduleWindow, now: dt.datetime) -> bool:
 
     if window.start < window.end:
         return (
-            today in window.days
-            and window.start <= now_time
-            and now_time < window.end
+            today in window.days and window.start <= now_time and now_time < window.end
         )
 
     yesterday = (today - 1) % 7
@@ -406,11 +404,7 @@ def reconcile(
                 exc,
             )
 
-    changed = (
-        bypass_updated
-        or domains_updated
-        or blocking_enabled_corrected
-    )
+    changed = bypass_updated or domains_updated or blocking_enabled_corrected
 
     if changed:
         logger.info(
@@ -419,13 +413,15 @@ def reconcile(
             "ACTIVE" if desired.active else "INACTIVE",
             len(desired.bypass_ips),
             len(desired.domains),
-            "success" if (bypass_updated or blocking_enabled_corrected) else "not-needed",
+            (
+                "success"
+                if (bypass_updated or blocking_enabled_corrected)
+                else "not-needed"
+            ),
             (
                 "success"
                 if reload_attempted and reload_ok
-                else "failed"
-                if reload_attempted and not reload_ok
-                else "not-needed"
+                else "failed" if reload_attempted and not reload_ok else "not-needed"
             ),
         )
 
@@ -501,7 +497,9 @@ def run_cycle(
 
 
 def _parse_args(argv: list[str]) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Scheduled DNS blocking for Technitium")
+    parser = argparse.ArgumentParser(
+        description="Scheduled DNS blocking for Technitium"
+    )
     parser.add_argument("--config", default="config.yaml", help="Path to config.yaml")
     parser.add_argument("--policy", default="policy.yaml", help="Path to policy.yaml")
     parser.add_argument(
